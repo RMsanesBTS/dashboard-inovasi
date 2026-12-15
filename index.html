@@ -68,8 +68,8 @@
   .btn:hover{background:var(--primary-dark)}
   .btn.ghost{background:#fff;color:var(--text);border:1px solid var(--border)}
   .btn.ghost:hover{background:#f8fafc}
-  .btn-reset{color:#fff;background:#e11d48;border:1px solid #be123c;font-weight:600;cursor:pointer}
-  .btn-reset:hover{background:#be123c;border-color:#9f1239;box-shadow:0 2px 8px rgba(225,29,72,.25)}
+  .btn-reset{color:#fff;background:linear-gradient(120deg,#1e3a8a 0%,#1d4ed8 60%,#0ea5e9 100%);border:1px solid #1e3a8a;font-weight:600;cursor:pointer}
+  .btn-reset:hover{background:linear-gradient(120deg,#1e3a8a 0%,#1e3a8a 60%,#1d4ed8 100%);border-color:#1e3a8a;box-shadow:0 2px 8px rgba(29,78,216,.35)}
 
   /* ---------- KPI ---------- */
   /* KPI: 6 kartu dalam 1 baris; di bawah 1100px → 3 kolom, di bawah 640px → 1 kolom */
@@ -303,7 +303,7 @@
       <span class="pill">Data: <b id="hdr-total">0</b> dokumen</span>
       <span class="pill">Periode <b id="hdr-periode">—</b></span>
       <span class="pill"><b id="hdr-prov">0</b> provinsi</span>
-      <span class="pill">Last update <b>24 November 2026</b></span>
+      <span class="pill">Last update <b id="hdr-lastupdate">—</b></span>
     </div>
   </div>
 </header>
@@ -443,7 +443,7 @@
     </div>
     <div class="card">
       <h3>Inovasi per Jenis Diklat</h3>
-      <div class="desc">Distribusi karya inovasi alumni berdasarkan jenis diklat pelatihan kepemimpinan (PKN Tingkat II, PKA, PKP). Grafik mengikuti filter aktif.</div>
+      <div class="desc">Distribusi karya inovasi alumni berdasarkan jenis diklat pelatihan kepemimpinan (PKN Tingkat II, PKA, PKP).</div>
       <div class="chart-box" style="height:320px"><canvas id="c-diklat"></canvas></div>
       <div class="map-stats" id="dik-stats" style="justify-content:center"></div>
     </div>
@@ -500,7 +500,7 @@
             <th style="width:90px" data-sort="kategori" class="sortable">Instansi</th>
             <th style="width:70px" data-sort="tahun" class="sortable">Tahun</th>
             <th style="width:160px" data-sort="prioritas" class="sortable">Program Prioritas</th>
-            <th style="width:170px" data-sort="bidang" class="sortable">Bidang Inovasi</th>
+            <th style="width:170px" data-sort="rb" class="sortable">RB Tematik</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -514,8 +514,7 @@
 </main>
 
 <footer>
-  Dibangun dari data <b>Pisah_Asal_Daerah_dengan_Provinsi (6).xlsx</b> — Jejak Inovasi, Dashboard Inovasi Alumni Pelatihan Kepemimpinan Pusjar SKTAN LAN RI<br>
-  Tutorial deploy ke Netlify tersedia di file PDF <b>Tutorial_Deploy_Netlify.pdf</b>
+  <a href="https://perpustakaan-bandung.lan.go.id/index.php" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none;font-weight:600">Created by Perpustakaan Pusjar SKTAN</a>
 </footer>
 
 <div class="toast" id="toast"></div>
@@ -1098,8 +1097,8 @@ function sortValue(r, key){
     case 'tahun':    return parseInt(r.tahun,10) || 0;
     case 'prioritas':return (r.prioritas_singkat && r.prioritas_singkat !== 'Tidak Ada')
                           ? r.prioritas_singkat.toLowerCase() : '\uffff';
-    case 'bidang':   return (r.bidang_inovasi && r.bidang_inovasi !== '-')
-                          ? r.bidang_inovasi.toLowerCase() : '\uffff';
+    case 'rb':       return (r.rb_tematik_label && r.rb_tematik_label !== '-')
+                          ? r.rb_tematik_label.toLowerCase() : '\uffff';
     default:         return 0;
   }
 }
@@ -1169,6 +1168,10 @@ function renderTable(){
       }
       const namaBadge = (isTerbaik ? ' <span class="tp-mini">TERBAIK</span>' : '')
                       + alumniBadge;
+      // Kolom RB Tematik: tampilkan nama tema (label tanpa prefix "RB Tematik N — ").
+      // Konsisten dengan dropdown filter RB Tematik & chart RB Tematik.
+      const rbShort = (r.rb_tematik_label||'').replace(/^RB Tematik \d+\s*—\s*/, '').trim();
+      const rbHtml  = rbShort ? `<span class="badge bidang">${escapeHtml(rbShort)}</span>` : '<span class="muted">—</span>';
       return `<tr${rowCls}>
         <td class="muted">${no}</td>
         <td class="nama">${escapeHtml(r.nama)}${namaBadge}</td>
@@ -1177,7 +1180,7 @@ function renderTable(){
         <td>${r.kategori ? `<span class="badge ${katCls}">${r.kategori}</span>` : '<span class="muted">—</span>'}</td>
         <td class="muted">${r.tahun || '—'}</td>
         <td>${priorHtml}</td>
-        <td>${r.bidang_inovasi && r.bidang_inovasi !== '-' ? `<span class="badge bidang">${escapeHtml(r.bidang_inovasi)}</span>` : '<span class="muted">—</span>'}</td>
+        <td>${rbHtml}</td>
       </tr>`;
     }).join('');
   }
@@ -1671,6 +1674,11 @@ document.getElementById('btn-alumni-pdf').addEventListener('click', exportCurren
 // Tombol "\u2b07 Excel" \u2014 unduh hasil pencarian/filter aktif sebagai file Excel (.xlsx)
 document.getElementById('btn-export-excel').addEventListener('click', exportCurrentExcel);
 
+// Last update = tanggal hari ini (dinamis, menyesuaikan tanggal saat dashboard dibuka)
+(function(){
+  var lu = document.getElementById('hdr-lastupdate');
+  if(lu) lu.textContent = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+})();
 loadData();
 </script>
 </body>
