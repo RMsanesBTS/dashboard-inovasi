@@ -321,6 +321,16 @@ header{background:linear-gradient(115deg,#102c66,#1d4ed8 65%,#1684c7)}main{max-w
   .diklat-kpi-list span{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
   .diklat-kpi-list b{font-weight:700;color:#465875}
   @media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.k3 .value{font-size:23px}.diklat-kpi-list{font-size:10.5px}}
+
+  /* Lima KPI sejajar dalam satu baris pada desktop */
+  .kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .kpi{min-width:0;padding:18px 16px;min-height:155px}
+  .kpi .label{font-size:clamp(10px,.76vw,12px)}
+  .kpi .value,.kpi.k3 .value{font-size:clamp(19px,2vw,34px);letter-spacing:-.045em;white-space:nowrap}
+  .kpi.k3 .value{font-size:clamp(15px,1.55vw,26px)}
+  .kpi .sub{font-size:clamp(10px,.85vw,12px)}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.k3 .value{font-size:clamp(14px,3.4vw,22px)}}
 </style>
 </head>
 <body>
@@ -886,7 +896,7 @@ function renderKPI(){
   const kpis = [
     {cls:'', label:'Total Inovasi', value:n.toLocaleString('id-ID'), sub:`dari ${DATA.stats.total.toLocaleString('id-ID')} total dokumen`},
     {cls:'k2', label:'Asal Daerah', value:totalDaerah.toLocaleString('id-ID'), sub:`${daerahSets.kab.size} kab. / ${daerahSets.kota.size} kota / ${jumlahProvinsi} prov.`},
-    {cls:'k3', label:'Jenis Diklat', value:'3 Program', sub:`<span class="diklat-kpi-list"><span><b>PKN II</b> ${diklatKpi['PKN Tingkat II'].toLocaleString('id-ID')}</span><span><b>PKA</b> ${diklatKpi['PKA'].toLocaleString('id-ID')}</span><span><b>PKP</b> ${diklatKpi['PKP'].toLocaleString('id-ID')}</span></span>`},
+    {cls:'k3', label:'Jenis Diklat', value:`${diklatKpi['PKN Tingkat II'].toLocaleString('id-ID')} / ${diklatKpi['PKA'].toLocaleString('id-ID')} / ${diklatKpi['PKP'].toLocaleString('id-ID')}`, sub:'PKN2 / PKA / PKP'},
     {cls:'k5', label:'★ Peserta Terbaik', value:terbaikPeserta.toLocaleString('id-ID'), sub:`dari ${totalTerbaik.toLocaleString('id-ID')} total • ${terbaikKarya.toLocaleString('id-ID')} karya terbaik`},
     {cls:'k6', label:'🏆 Alumni Berprestasi', value:alumniInFilter.toLocaleString('id-ID'), sub:`dari ${totalAlumni.toLocaleString('id-ID')} total • penghargaan pasca-diklat`},
   ];
