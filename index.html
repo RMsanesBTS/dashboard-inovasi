@@ -847,12 +847,21 @@ function renderKPI(){
   const totalTerbaik = DATA.stats.terbaik ? DATA.stats.terbaik.total_peserta_terbaik : 0;
   const totalKaryaTerbaik = DATA.stats.terbaik ? DATA.stats.terbaik.total_karya_terbaik : 0;
 
-  // Instansi unik (case-insensitive) dari data terfilter
-  const instSetPemda = new Set(filtered.filter(r=>r.kategori==='Pemda').map(r=>(r.asal_instansi||'').trim().toLowerCase()).filter(s=>s && s!=='-'));
-  const instSetKL = new Set(filtered.filter(r=>r.kategori==='K/L').map(r=>(r.asal_instansi||'').trim().toLowerCase()).filter(s=>s && s!=='-'));
-  const instAll = new Set([...instSetPemda, ...instSetKL]);
-
-  // Alumni berprestasi — total global (kartu showcase tidak ikut filter dashboard)
+      // Asal daerah unik berdasarkan kolom asal_daerah (kabupaten/kota/provinsi).
+    // Normalisasi kapitalisasi dan spasi agar mis. "Kota CIREBON" = "Kota Cirebon".
+    const daerahSets = {kab:new Set(), kota:new Set(), prov:new Set()};
+    filtered.forEach(r=>{
+      const asal = String(r.asal_daerah || '').trim().replace(/\s+/g,' ').toLowerCase();
+      if(!asal || asal === '-') return;
+      if(/^kab(?:upaten)?\b/.test(asal)) daerahSets.kab.add(asal.replace(/^kab\b/, 'kabupaten'));
+      else if(/^kota\b/.test(asal)) daerahSets.kota.add(asal);
+      else if(/^prov(?:insi)?\b/.test(asal)) daerahSets.prov.add(asal.replace(/^prov\b/, 'provinsi'));
+    });
+    const totalDaerah = daerahSets.kab.size + daerahSets.kota.size + daerahSets.prov.size;
+    // Jumlah instansi per kategori tetap dipakai di kartu Pemda / K/L.
+    const instSetPemda = new Set(filtered.filter(r=>r.kategori==='Pemda').map(r=>(r.asal_instansi||'').trim().toLowerCase()).filter(s=>s && s!=='-'));
+    const instSetKL = new Set(filtered.filter(r=>r.kategori==='K/L').map(r=>(r.asal_instansi||'').trim().toLowerCase()).filter(s=>s && s!=='-'));
+// Alumni berprestasi — total global (kartu showcase tidak ikut filter dashboard)
   const totalAlumni = DATA.stats.alumni_prestasi ? DATA.stats.alumni_prestasi.total : 0;
   // di antara filter aktif, berapa alumni berprestasi yg masuk
   const alumniInFilter = filtered.filter(r=>r.prestasi).length;
@@ -860,7 +869,7 @@ function renderKPI(){
   // Urutan kartu: Total Inovasi, Instansi, Provinsi, Pemda/K-L — kartu ★ Terbaik & 🏆 Alumni paling akhir
   const kpis = [
     {cls:'', label:'Total Inovasi', value:n.toLocaleString('id-ID'), sub:`dari ${DATA.stats.total.toLocaleString('id-ID')} total dokumen`},
-    {cls:'k2', label:'Instansi Unik', value:instAll.size.toLocaleString('id-ID'), sub:`dari ${DATA.stats.total_instansi_unik.toLocaleString('id-ID')} total instansi`},
+    {cls:'k2', label:'Asal Daerah', value:totalDaerah.toLocaleString('id-ID'), sub:`${daerahSets.kab.size} kab. / ${daerahSets.kota.size} kota / ${daerahSets.prov.size} prov.`},
     {cls:'k3', label:'Provinsi Terjangkau', value:provSet.size, sub:'provinsi berbeda'},
     {cls:'k4', label:'Inovasi: Pemda / K/L', value:`${pemda} / ${kl}`, sub:`instansi: ${instSetPemda.size} / ${instSetKL.size}`},
     {cls:'k5', label:'★ Peserta Terbaik', value:terbaikPeserta.toLocaleString('id-ID'), sub:`dari ${totalTerbaik.toLocaleString('id-ID')} total • ${terbaikKarya.toLocaleString('id-ID')} karya terbaik`},
@@ -1486,7 +1495,7 @@ async function exportCurrentPDF(){
     startY: startY,
     head: [head],
     body: body,
-    margin:{left:MX, right:MX, top:44},
+    margin:{left:MX, right:MX, top:44, bottom:38},
     styles:{font:'helvetica', fontSize:8, cellPadding:4, lineColor:[226,232,240], lineWidth:.5, textColor:[30,41,59], valign:'top'},
     headStyles:{fillColor:[30,64,175], textColor:255, fontStyle:'bold', fontSize:8.5, halign:'center'},
     alternateRowStyles:{fillColor:[248,250,252]},
@@ -1561,8 +1570,12 @@ async function exportCurrentPDF(){
   for(let p=1; p<=pages; p++){
     doc.setPage(p);
     doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(148,163,184);
-    doc.text('Jejak Inovasi \u2014 Dashboard Inovasi Alumni Pelatihan Kepemimpinan Pusjar SKTAN LAN RI', MX, PH-16);
-    doc.text('Halaman '+p+' dari '+pages, PW-MX, PH-16, {align:'right'});
+    doc.text('Jejak Inovasi \u2014 Dashboard Inovasi Alumni Pelatihan Kepemimpinan Pusjar SKTAN LAN RI', MX, PH-27);
+      const footerUrl = 'https://perpustakaan-bandung.lan.go.id/';
+      doc.setTextColor(29,78,216);
+      doc.textWithLink(footerUrl, MX, PH-15, {url:footerUrl});
+      doc.setTextColor(148,163,184);
+    doc.text('Halaman '+p+' dari '+pages, PW-MX, PH-15, {align:'right'});
   }
 
   window.__lastPdf = doc;
