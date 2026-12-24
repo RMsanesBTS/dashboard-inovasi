@@ -1444,7 +1444,7 @@ async function exportCurrentPDF(){
     const markers = (isTerbaik ? ' [TERBAIK]' : '') + (isAlumniRow ? ' [PRESTASI]' : '');
     return [
       String(i+1),
-      (r.nama || '') + markers,
+      (r.nama || '') + (markers ? '\n' + markers.trim().replace(/\] \[/g, '] | [') : ''),
       dikThn,
       r.asal_instansi || '',
       daerah,
@@ -1490,6 +1490,8 @@ async function exportCurrentPDF(){
     styles:{font:'helvetica', fontSize:8, cellPadding:4, lineColor:[226,232,240], lineWidth:.5, textColor:[30,41,59], valign:'top'},
     headStyles:{fillColor:[30,64,175], textColor:255, fontStyle:'bold', fontSize:8.5, halign:'center'},
     alternateRowStyles:{fillColor:[248,250,252]},
+    rowPageBreak:'avoid',
+    showHead:'everyPage',
     columnStyles: colStyles,
     didParseCell:(d)=>{
       // === Badge TERBAIK / PRESTASI: parse marker di kolom Nama (index 1), set warna latar row ===
@@ -1501,19 +1503,9 @@ async function exportCurrentPDF(){
         // Terbaik diutamakan (jika keduanya) supaya tetap kontras dgn prestasi.
         if(isT)        d.cell.styles.fillColor = [255,251,235]; // #fffbeb
         else if(isP)   d.cell.styles.fillColor = [236,253,245]; // #ecfdf5
-        // Kolom Nama: buang marker badge dari teks, simpan flag untuk digambar rect-nya nanti.
-        if(d.column.index===1){
-          const rawN = String((d.cell && d.cell.raw) || '');
-          const clean = rawN.replace(/\s*\[(TERBAIK|PRESTASI)\]/g,'').trim();
-          d.cell.__badges = {terbaik:isT, prestasi:isP};
-          // Jika ada badge, sisipkan baris kosong agar autoTable memesan tinggi tempat gambar badge
-          // (di-render sebagai baris terakhir, di bawah nama — tidak menutupi teks).
-          if(isT || isP){
-            d.cell.text = [clean, ''];
-          } else {
-            d.cell.text = [clean];
-          }
-        }
+          // Nama dan status sudah menjadi isi sel biasa pada body, sehingga
+          // AutoTable mengukur tinggi dan memecah baris secara alami.
+
       }
       // kolom Judul Inovasi: buang baris marker URL, warnai biru bila ada link
       if(d.section==='body' && d.column.index===judulCol){
@@ -1545,33 +1537,7 @@ async function exportCurrentPDF(){
       }
     },
     didDrawCell:(d)=>{
-      // Kolom Nama: gambar badge "TERBAIK" dan/atau "PRESTASI" DI BAWAH nama (baris terakhir),
-      // anchor kiri — bukan di samping nama, agar teks nama tidak tertutup badge.
-      if(d.section==='body' && d.column.index===1 && d.cell.__badges){
-        const fs = d.cell.styles.fontSize || 8;
-        const lh = fs * 1.15;
-        const padX = 4;
-        // Baris terakhir = tempat badge. textLength sudah diisi baris kosong saat parse.
-        const badgeY = d.cell.y + (d.cell.text.length - 1) * lh + 1;
-        const bh = fs + 2;
-        let bx = d.cell.x + padX;
-        const by = badgeY;
-        const drawBadge = (label, fg, bg)=>{
-          doc.setFont('helvetica','bold'); doc.setFontSize(fs-1);
-          const tw = doc.getTextWidth(label);
-          const bw = tw + 6;
-          doc.setFillColor(bg[0],bg[1],bg[2]);
-          doc.roundedRect(bx, by, bw, bh, 2, 2, 'F');
-          doc.setTextColor(fg[0],fg[1],fg[2]);
-          doc.text(label, bx+3, by+bh-2.2);
-          bx += bw + 3;  // badge berikutnya ke kanan
-        };
-        if(d.cell.__badges.terbaik)  drawBadge('TERBAIK',  [180,83,9],  [254,243,199]);
-        if(d.cell.__badges.prestasi) drawBadge('PRESTASI', [4,120,87], [209,250,229]);
-        // reset font/warna biar tidak bocor ke cell lain
-        doc.setFont('helvetica','normal'); doc.setFontSize(fs);
-        doc.setTextColor(30,41,59);
-      }
+        // Label status adalah teks tabel, bukan gambar overlay.
       // kolom Judul Inovasi: tautan menutupi seluruh area teks judul
       if(d.section==='body' && d.column.index===judulCol && d.cell.__url){
         const lh = d.cell.styles.fontSize * 1.15;
