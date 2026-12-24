@@ -849,15 +849,17 @@ function renderKPI(){
 
       // Asal daerah unik berdasarkan kolom asal_daerah (kabupaten/kota/provinsi).
     // Normalisasi kapitalisasi dan spasi agar mis. "Kota CIREBON" = "Kota Cirebon".
-    const daerahSets = {kab:new Set(), kota:new Set(), prov:new Set()};
+    const daerahSets = {kab:new Set(), kota:new Set()};
     filtered.forEach(r=>{
       const asal = String(r.asal_daerah || '').trim().replace(/\s+/g,' ').toLowerCase();
       if(!asal || asal === '-') return;
       if(/^kab(?:upaten)?\b/.test(asal)) daerahSets.kab.add(asal.replace(/^kab\b/, 'kabupaten'));
       else if(/^kota\b/.test(asal)) daerahSets.kota.add(asal);
-      else if(/^prov(?:insi)?\b/.test(asal)) daerahSets.prov.add(asal.replace(/^prov\b/, 'provinsi'));
     });
-    const totalDaerah = daerahSets.kab.size + daerahSets.kota.size + daerahSets.prov.size;
+    // Gunakan provinsi yang sama dengan kartu Provinsi Terjangkau, sehingga
+    // DKI Jakarta/Jakarta dan provinsi lain tidak terlewat karena format asal_daerah.
+    const jumlahProvinsi = provSet.size;
+    const totalDaerah = daerahSets.kab.size + daerahSets.kota.size + jumlahProvinsi;
     // Jumlah instansi per kategori tetap dipakai di kartu Pemda / K/L.
     const instSetPemda = new Set(filtered.filter(r=>r.kategori==='Pemda').map(r=>(r.asal_instansi||'').trim().toLowerCase()).filter(s=>s && s!=='-'));
     const instSetKL = new Set(filtered.filter(r=>r.kategori==='K/L').map(r=>(r.asal_instansi||'').trim().toLowerCase()).filter(s=>s && s!=='-'));
@@ -869,7 +871,7 @@ function renderKPI(){
   // Urutan kartu: Total Inovasi, Instansi, Provinsi, Pemda/K-L — kartu ★ Terbaik & 🏆 Alumni paling akhir
   const kpis = [
     {cls:'', label:'Total Inovasi', value:n.toLocaleString('id-ID'), sub:`dari ${DATA.stats.total.toLocaleString('id-ID')} total dokumen`},
-    {cls:'k2', label:'Asal Daerah', value:totalDaerah.toLocaleString('id-ID'), sub:`${daerahSets.kab.size} kab. / ${daerahSets.kota.size} kota / ${daerahSets.prov.size} prov.`},
+    {cls:'k2', label:'Asal Daerah', value:totalDaerah.toLocaleString('id-ID'), sub:`${daerahSets.kab.size} kab. / ${daerahSets.kota.size} kota / ${jumlahProvinsi} prov.`},
     {cls:'k3', label:'Provinsi Terjangkau', value:provSet.size, sub:'provinsi berbeda'},
     {cls:'k4', label:'Inovasi: Pemda / K/L', value:`${pemda} / ${kl}`, sub:`instansi: ${instSetPemda.size} / ${instSetKL.size}`},
     {cls:'k5', label:'★ Peserta Terbaik', value:terbaikPeserta.toLocaleString('id-ID'), sub:`dari ${totalTerbaik.toLocaleString('id-ID')} total • ${terbaikKarya.toLocaleString('id-ID')} karya terbaik`},
